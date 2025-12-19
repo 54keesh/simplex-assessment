@@ -66,56 +66,20 @@ cp env.example .env
 4. Start all services:
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 This will start:
 
 - PostgreSQL database (port 5432)
 - Redis (port 6379)
-- Kafka with Zookeeper (port 9092)
+- Kafka with KRaft (port 9092)
 - NestJS API (port 3000)
 
 5. Access the API:
 
 - API: http://localhost:3000/api
 - Swagger Documentation: http://localhost:3000/api/docs
-
-## Local Development Setup
-
-1. Install dependencies:
-
-```bash
-npm install
-```
-
-2. Set up PostgreSQL database:
-
-```bash
-# Using Docker
-docker run -d \
-  --name postgres \
-  -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=food_ordering \
-  -p 5432:5432 \
-  postgres:16-alpine
-```
-
-3. Copy and configure environment:
-
-```bash
-cp env.example .env
-# Edit .env with your database credentials
-```
-
-4. Run migrations (TypeORM will auto-sync in development):
-
-```bash
-npm run start:dev
-```
-
-5. The API will be available at http://localhost:3000/api
 
 ## API Endpoints
 
@@ -166,80 +130,6 @@ See `env.example` for all available environment variables:
 - `REDIS_HOST`, `REDIS_PORT` - Redis configuration (optional)
 - `KAFKA_BROKER`, `KAFKA_PORT` - Kafka configuration (optional)
 
-## Database Schema
-
-### Users
-
-- id (UUID)
-- name, email, phoneNumber
-- password (hashed)
-- refreshToken
-- timestamps
-
-### Products
-
-- id (UUID)
-- name, description
-- basePrice
-- imageUrl
-- isActive
-- timestamps
-
-### Product Variants
-
-- id (UUID)
-- productId (FK)
-- name, type
-- price
-- isAvailable
-- timestamps
-
-### Carts
-
-- id (UUID)
-- userId (FK, unique)
-- totalAmount
-- timestamps
-
-### Cart Items
-
-- id (UUID)
-- cartId (FK)
-- productId (FK)
-- variantId (FK, nullable)
-- quantity
-- price
-- timestamps
-
-### Orders
-
-- id (UUID)
-- userId (FK)
-- orderId (unique string)
-- totalAmount
-- paymentType (enum)
-- status (enum: pending/paid/processing/completed/cancelled)
-- timestamps
-
-### Order Items
-
-- id (UUID)
-- orderId (FK)
-- productId (FK)
-- variantId (FK, nullable)
-- productName, variantName
-- quantity, price
-- timestamps
-
-### OTPs
-
-- id (UUID)
-- identifier (email/phone)
-- otp
-- expiresAt
-- isUsed
-- timestamps
-
 ## Scalability Architecture
 
 ### High Concurrency Design (5 Million Orders in Parallel)
@@ -280,7 +170,7 @@ The system is designed to handle high concurrency with the following architectur
 
 #### 5. Background Workers
 
-- **Order Processing**: Separate worker services for:
+- **Order Processing**: Separate worker services and bull processors with kafka as event broker for:
   - Order validation
   - Payment processing
   - Email notifications
@@ -301,7 +191,7 @@ The system is designed to handle high concurrency with the following architectur
 - **Rate Limiting**: Protect against abuse
 - **Request Validation**: Early validation to reject invalid requests
 
-### Implementation Recommendations
+### Implementation Recommendations for scaling
 
 1. **Message Queue Setup**:
 
@@ -330,9 +220,11 @@ The system is designed to handle high concurrency with the following architectur
    - Master database for writes
 
 5. **Load Testing**:
-   - Use tools like Apache JMeter or k6
+   - Use tools like Apache JMeter or artillery
    - Test with realistic load patterns
    - Monitor database and API performance
+
+### Suggestions
 
 ### Monitoring & Observability
 
@@ -343,6 +235,8 @@ The system is designed to handle high concurrency with the following architectur
 - **Metrics**: Track order processing time, error rates, throughput
 
 ## Testing
+
+Currently only basic test case exist
 
 ```bash
 # Unit tests
@@ -360,12 +254,8 @@ npm run test:cov
 1. Set `NODE_ENV=production` in `.env`
 2. Update database configuration for production
 3. Use strong JWT secrets (min 32 characters)
-4. Enable database migrations (disable `synchronize`)
+4. Enable database migrations and add migrations (disable `synchronize`)
 5. Set up proper logging and monitoring
 6. Configure reverse proxy (Nginx)
 7. Set up SSL/TLS certificates
 8. Configure backup strategy for database
-
-## License
-
-MIT
